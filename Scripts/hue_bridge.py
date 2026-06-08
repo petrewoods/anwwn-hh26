@@ -40,19 +40,25 @@ def get_or_create_user():
             print(f"Using saved user: {user[:8]}...")
             return user
 
-    print("\nNo saved user. Press the link button on your Hue bridge, then press Enter...")
-    input()
-    r = requests.post(f"http://{BRIDGE_IP}/api",
-                      json={"devicetype": "anwwn_td#mac"}, timeout=5)
-    data = r.json()
-    if data and "success" in data[0]:
-        user = data[0]["success"]["username"]
-        with open(CREDS_FILE, "w") as f:
-            f.write(user)
-        print(f"Created user: {user[:8]}... (saved)")
-        return user
-    else:
-        raise RuntimeError(f"Auth failed: {data}")
+    # Try repeatedly for 30s — press the bridge link button during this window
+    print("\nNo saved credentials. Press the link button on the Hue bridge now.")
+    print("Trying for 30 seconds...")
+    for i in range(30):
+        try:
+            r = requests.post(f"http://{BRIDGE_IP}/api",
+                              json={"devicetype": "anwwn_td#mac"}, timeout=3)
+            data = r.json()
+            if data and "success" in data[0]:
+                user = data[0]["success"]["username"]
+                with open(CREDS_FILE, "w") as f:
+                    f.write(user)
+                print(f"Authenticated! User: {user[:8]}... (saved to {CREDS_FILE})")
+                return user
+        except:
+            pass
+        print(f"  Waiting... ({30-i}s remaining)", end="\r")
+        time.sleep(1)
+    raise RuntimeError("Link button not pressed in time. Try again.")
 
 def get_light_ids(user):
     r = requests.get(f"http://{BRIDGE_IP}/api/{user}/lights", timeout=5)

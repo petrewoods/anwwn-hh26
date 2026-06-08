@@ -399,30 +399,56 @@ float animalSDF(int animal, vec2 uv, float phase, float seed, float t) {
     }
 }
 
+// ─── Particle rendering from SDF ─────────────────────────────────────────────
+// Makes animals look like drifting dust/embers rather than filled shapes
+
+vec3 renderAnimal(float sdf, vec2 uv, float t, vec3 anCol) {
+    // 1. Particle stippling — sparse glowing dots scattered along the outline
+    //    Different frequencies give a grainy, particulate texture
+    float h1 = hash2(floor(uv * 380.0) + vec2(t * 0.4, 0.0));
+    float h2 = hash2(floor(uv * 220.0) + vec2(0.0, t * 0.3));
+    float h3 = hash2(floor(uv * 600.0 + t * 5.0));
+
+    // Only place particles in a thin band near the surface
+    float band = smoothstep(0.016, 0.0, abs(sdf));       // thin surface band
+    float innerBand = smoothstep(0.0, -0.022, sdf);      // slight interior fill
+    float particles = band * step(0.72, h1)               // sparse outer dots
+                    + innerBand * step(0.88, h2) * 0.6   // sparser interior
+                    + band * step(0.94, h3) * 1.4;       // occasional bright sparks
+
+    // 2. Very tight surface glow — only right at the outline
+    float surfaceGlow = glow(sdf, 0.003, 0.35);
+    // 3. Small soft halo — modest, doesn't bleed far
+    float halo = glow(sdf, 0.012, 0.08);
+
+    // Combine — particles dominate, glow is secondary
+    vec3 col = anCol * (particles + surfaceGlow);
+    col += anCol * halo * 0.5;
+    return col;
+}
+
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 void main() {
     vec2 uv  = vUV.st * 2.0 - 1.0;
-    uv.x    *= 1920.0 / 1080.0; // aspect correct
+    uv.x    *= 1920.0 / 1080.0;
 
     float t = uTime;
 
-    // ── Base: very dark, subtle slow noise ──────────────────────────────────
-    float baseNoise = noise(uv * 1.8 + t * 0.015) * 0.5 +
-                      noise(uv * 3.5 + t * 0.025) * 0.25;
-    baseNoise *= 0.04; // keep it very dark
-
-    // Core colour tint (very subtle atmosphere)
     vec3 core = coreColour(uCoreIdx);
-    vec3 base = core * baseNoise * 0.6 + vec3(baseNoise * 0.3);
 
-    // In Anwwn state, pulse base slightly
+    // ── Base: near-black with the tiniest hint of core colour ───────────────
+    // Just barely perceptible — the room looks dark, not coloured
+    float drift = noise(uv * 2.2 + t * 0.008) * noise(uv * 4.1 - t * 0.012);
+    vec3 base = core * drift * 0.012;  // tiny colour whisper
+
+    // Audio: very subtle bass pulse in the core colour
+    base += core * uAudioBass * 0.008;
+
+    // In Anwwn state: slightly more visible base glow
     if (uIsAnwwn > 0.5) {
-        base += core * 0.03 * (0.5 + 0.5 * sin(t * 1.5));
+        base += core * 0.025 * (0.5 + 0.5 * sin(t * 1.8));
     }
-
-    // ── Audio reactive background pulse ────────────────────────────────────
-    base += core * uAudioBass * 0.015;
 
     // ── Animal events ───────────────────────────────────────────────────────
     vec3 animalCol = vec3(0.0);
@@ -433,39 +459,28 @@ void main() {
 
         float sdf = animalSDF(ev.animal, uv, ev.phase, ev.seed, t);
 
-        // Animal colour — own species colour tinted by core
+        // Each animal uses its own species colour, subtly tinted toward active core
         vec3 anCol = coreColour(float(ev.animal));
+        anCol = mix(anCol, core, 0.20);
 
-        // Core tints other animals slightly
-        anCol = mix(anCol, core, 0.25);
+        // Particle rendering
+        vec3 anLight = renderAnimal(sdf, uv, t, anCol);
 
-        // Solid core
-        float solid = smoothstep(0.004, -0.002, sdf);
-        // Soft inner glow
-        float innerGlow = glow(sdf, 0.008, 0.6);
-        // Outer halo
-        float outerGlow = glow(sdf, 0.04, 0.25);
-        // Very wide atmospheric glow
-        float aura = glow(sdf, 0.12, 0.08);
-
-        vec3 anLight = anCol * (solid + innerGlow) + anCol * outerGlow + core * aura;
-
-        // Audio reactive brightness
-        anLight *= 1.0 + uAudioBass * 0.4;
+        // Audio makes particles brighter/more active
+        anLight *= 1.0 + uAudioBass * 0.5;
 
         animalCol += anLight * ev.alpha;
     }
 
-    // ── Vignette ────────────────────────────────────────────────────────────
-    float vign = 1.0 - dot(uv * vec2(0.52, 0.52), uv * vec2(0.52, 0.52));
-    vign = pow(max(vign, 0.0), 0.6);
+    // ── Vignette — darkens edges so centre reads brighter ───────────────────
+    float vign = 1.0 - dot(uv * 0.5, uv * 0.5);
+    vign = pow(max(vign, 0.0), 0.7);
 
     vec3 col = (base + animalCol) * vign;
 
-    // ── Anwwn transition bloom ───────────────────────────────────────────────
+    // ── Anwwn state: all animals brighter, base pulses ──────────────────────
     if (uIsAnwwn > 0.5) {
-        float bloom = uIsAnwwn * 0.12 * (0.5 + 0.5*sin(t*2.0));
-        col += core * bloom;
+        col *= 1.0 + uIsAnwwn * 0.6;
     }
 
     fragColor = vec4(col, 1.0);
