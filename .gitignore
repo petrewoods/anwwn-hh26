@@ -1,0 +1,25 @@
+# TouchDesigner project files — large binaries, not version controlled
+*.toe
+*.tox
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+
+# macOS
+.DS_Store
+
+# Large asset folders
+Assets/
+Archive/
+Backup/
+
+# Conda / venv
+env/
+venv/
+*.conda
+
+# Model cache (downloaded ML weights)
+~/.cache/huggingface/
