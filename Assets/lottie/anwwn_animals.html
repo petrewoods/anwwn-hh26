@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<!--
+  Anwwn Animal Silhouette Animator
+  Rendered in TouchDesigner via webrender TOP
+  URL: file:///path/to/anwwn_animals.html?animal=jackdaw&speed=1.0&alpha=1.0
+
+  Animals: jackdaw, goose, moth, fox, rabbit, newt
+  Output: white/pale silhouette on pure black, ready for luma key in TD
+-->
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body {
+    width:1920px; height:1080px;
+    background:#000; overflow:hidden;
+  }
+  #stage {
+    position:absolute; width:100%; height:100%;
+    display:flex; align-items:center; justify-content:center;
+  }
+  svg { position:absolute; }
+</style>
+</head>
+<body>
+<div id="stage"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+
+<script>
+// ─── URL params ────────────────────────────────────────────────────────────────
+const P = new URLSearchParams(location.search);
+const ANIMAL = P.get('animal') || 'jackdaw';
+const SPEED  = parseFloat(P.get('speed') || '1.0');
+const ALPHA  = parseFloat(P.get('alpha') || '1.0');
+const LOOP   = P.get('loop') !== 'false';
+
+// ─── SVG helpers ───────────────────────────────────────────────────────────────
+const svg = document.getElementById('svg');
+svg.setAttribute('width','1920'); svg.setAttribute('height','1080');
+
+function el(tag, attrs={}, parent=svg) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k,v] of Object.entries(attrs)) e.setAttribute(k, v);
+  parent.appendChild(e);
+  return e;
+}
+
+// ─── Colour: pale glowing white with species tint ─────────────────────────────
+const COLOURS = {
+  jackdaw: '#b0c4e8', goose: '#e8eef5', moth: '#c8a8d8',
+  fox: '#e8a060', rabbit: '#d8c8a8', newt: '#70c8b0'
+};
+const col = COLOURS[ANIMAL] || '#ddeeff';
+
+// ─── JACKDAW ──────────────────────────────────────────────────────────────────
+function drawJackdaw(g, wingPhase) {
+  // Reference proportions for a jackdaw in direct flight
+  // Body
+  el('ellipse', {cx:'0',cy:'0',rx:'38',ry:'14', fill:col, opacity:'0.92'}, g);
+  // Head — small, rounded, slightly forward
+  el('ellipse', {cx:'42',cy:'-5',rx:'14',ry:'13', fill:col}, g);
+  // Beak — short, pointed
+  el('polygon', {points:'54,-4 66,-7 54,-9', fill:col, opacity:'0.8'}, g);
+  // Eye — tiny dark void
+  el('circle', {cx:'48',cy:'-8',r:'3', fill:'#000'}, g);
+
+  // Wings — primary feathers using path for fingered tips
+  const wA = wingPhase * 28; // max flap angle degrees
+
+  // Left wing (top in flight)
+  const lwg = el('g', {transform:`rotate(${-wA}, -8, 0)`}, g);
+  el('path', {
+    d:'M-8,0 C-20,-8 -55,-22 -80,-18 C-72,-14 -65,-8 -58,-4 C-50,-1 -40,2 -8,0Z',
+    fill:col, opacity:'0.88'
+  }, lwg);
+  // Wingtip feathers — 4 separated tips
+  el('path', {
+    d:'M-80,-18 L-94,-28 M-80,-18 L-88,-32 M-80,-18 L-78,-34 M-80,-18 L-70,-30',
+    stroke:col, 'stroke-width':'5', fill:'none', 'stroke-linecap':'round', opacity:'0.75'
+  }, lwg);
+
+  // Right wing (below in flight)
+  const rwg = el('g', {transform:`rotate(${wA}, -8, 0)`}, g);
+  el('path', {
+    d:'M-8,0 C-20,8 -55,22 -80,18 C-72,14 -65,8 -58,4 C-50,1 -40,-2 -8,0Z',
+    fill:col, opacity:'0.85'
+  }, rwg);
+  el('path', {
+    d:'M-80,18 L-94,28 M-80,18 L-88,32 M-80,18 L-78,34 M-80,18 L-70,30',
+    stroke:col, 'stroke-width':'5', fill:'none', 'stroke-linecap':'round', opacity:'0.72'
+  }, rwg);
+
+  // Tail — slightly forked
+  el('path', {
+    d:'M-36,-2 L-64,-8 M-36,-2 L-62,8 M-36,2 L-62,2',
+    stroke:col, 'stroke-width':'5', fill:'none', 'stroke-linecap':'round', opacity:'0.7'
+  }, g);
+
+  // Grey nape — characteristic jackdaw marking (slightly lighter patch)
+  el('ellipse', {cx:'34',cy:'-2',rx:'10',ry:'8', fill:'#fff', opacity:'0.25'}, g);
+}
+
+// ─── GOOSE ────────────────────────────────────────────────────────────────────
+function drawGoose(g, wingPhase) {
+  const wA = wingPhase * 22;
+  // Large body
+  el('ellipse', {cx:'0',cy:'0',rx:'55',ry:'22', fill:col, opacity:'0.9'}, g);
+  // Long neck and head
+  el('path', {
+    d:'M42,-10 C55,-22 68,-32 76,-35 C78,-30 76,-25 72,-22 C68,-18 58,-12 42,-10Z',
+    fill:col
+  }, g);
+  el('ellipse', {cx:'82',cy:'-38',rx:'14',ry:'12', fill:col}, g);
+  // Beak — wide, flat
+  el('path', {points:'94,-36 110,-38 94,-42', fill:col, opacity:'0.85',
+    d:'M94,-36 L112,-39 L94,-42 Z'
+  }, g);
+
+  // Wings — large, powerful
+  const lw = el('g', {transform:`rotate(${-wA}, 0, 0)`}, g);
+  el('path', {
+    d:'M0,0 C-15,-15 -50,-35 -90,-38 C-80,-28 -65,-18 -52,-10 C-35,-3 -18,0 0,0Z',
+    fill:col, opacity:'0.88'
+  }, lw);
+  el('path', {
+    d:'M-90,-38 L-108,-50 M-90,-38 L-100,-55 M-90,-38 L-88,-56 M-90,-38 L-76,-52',
+    stroke:col, 'stroke-width':'6', fill:'none', 'stroke-linecap':'round', opacity:'0.72'
+  }, lw);
+
+  const rw = el('g', {transform:`rotate(${wA}, 0, 0)`}, g);
+  el('path', {
+    d:'M0,0 C-15,15 -50,35 -90,38 C-80,28 -65,18 -52,10 C-35,3 -18,0 0,0Z',
+    fill:col, opacity:'0.85'
+  }, rw);
+  el('path', {
+    d:'M-90,38 L-108,50 M-90,38 L-100,55 M-90,38 L-88,56 M-90,38 L-76,52',
+    stroke:col, 'stroke-width':'6', fill:'none', 'stroke-linecap':'round', opacity:'0.7'
+  }, rw);
+
+  // Tail
+  el('ellipse', {cx:'-55',cy:'0',rx:'14',ry:'8', fill:col, opacity:'0.7'}, g);
+}
+
+// ─── MOTH ─────────────────────────────────────────────────────────────────────
+function drawMoth(g, wingPhase) {
+  const wA = wingPhase * 35;
+  // Slender body
+  el('ellipse', {cx:'0',cy:'0',rx:'6',ry:'32', fill:col, opacity:'0.9'}, g);
+  el('ellipse', {cx:'0',cy:'-36',rx:'8',ry:'8', fill:col}, g); // head
+
+  // Antennae — curved, club-tipped (characteristic of moth vs butterfly)
+  el('path', {d:'M-3,-42 Q-20,-62 -28,-75', stroke:col, 'stroke-width':'2.5',
+    fill:'none', 'stroke-linecap':'round', opacity:'0.8'}, g);
+  el('circle', {cx:'-28',cy:'-75',r:'4', fill:col, opacity:'0.8'}, g);
+  el('path', {d:'M3,-42 Q20,-62 28,-75', stroke:col, 'stroke-width':'2.5',
+    fill:'none', 'stroke-linecap':'round', opacity:'0.8'}, g);
+  el('circle', {cx:'28',cy:'-75',r:'4', fill:col, opacity:'0.8'}, g);
+
+  // Forewings — large, rounded triangular, with subtle pattern veins
+  const lfw = el('g', {transform:`rotate(${-wA}, 0, -10)`}, g);
+  el('path', {
+    d:'M0,-10 C-10,-5 -45,5 -72,0 C-65,-20 -45,-45 -25,-50 C-12,-53 0,-30 0,-10Z',
+    fill:col, opacity:'0.85'
+  }, lfw);
+  el('path', {d:'M0,-10 C-20,-20 -50,-15 -72,0', stroke:'#000', 'stroke-width':'1.5',
+    fill:'none', opacity:'0.3'}, lfw);
+
+  const rfw = el('g', {transform:`rotate(${wA}, 0, -10)`}, g);
+  el('path', {
+    d:'M0,-10 C10,-5 45,5 72,0 C65,-20 45,-45 25,-50 C12,-53 0,-30 0,-10Z',
+    fill:col, opacity:'0.85'
+  }, rfw);
+
+  // Hindwings — smaller, rounder
+  const lhw = el('g', {transform:`rotate(${-wA*1.2}, 0, 8)`}, g);
+  el('path', {
+    d:'M0,8 C-5,12 -30,20 -48,15 C-42,0 -25,-8 -12,-5 C-6,-3 0,4 0,8Z',
+    fill:col, opacity:'0.78'
+  }, lhw);
+  const rhw = el('g', {transform:`rotate(${wA*1.2}, 0, 8)`}, g);
+  el('path', {
+    d:'M0,8 C5,12 30,20 48,15 C42,0 25,-8 12,-5 C6,-3 0,4 0,8Z',
+    fill:col, opacity:'0.78'
+  }, rhw);
+}
+
+// ─── FOX ──────────────────────────────────────────────────────────────────────
+function drawFox(g, walkPhase) {
+  const bounce = Math.sin(walkPhase * Math.PI * 2) * 5;
+  const legSwing = Math.sin(walkPhase * Math.PI * 4) * 18;
+
+  // Body
+  el('ellipse', {cx:'0',cy:`${-bounce}`,rx:'52',ry:'22', fill:col, opacity:'0.9'}, g);
+  // Head
+  el('ellipse', {cx:'52',cy:`${-15 - bounce}`,rx:'24',ry:'20', fill:col}, g);
+  // Pointed snout
+  el('path', {
+    d:`M68,${-12-bounce} L90,${-8-bounce} L68,${-22-bounce} Z`,
+    fill:col, opacity:'0.88'
+  }, g);
+  // Ears
+  el('path', {
+    d:`M44,${-32-bounce} L38,${-52-bounce} L54,${-38-bounce} Z`,
+    fill:col
+  }, g);
+  el('path', {
+    d:`M58,${-30-bounce} L56,${-50-bounce} L68,${-36-bounce} Z`,
+    fill:col, opacity:'0.9'
+  }, g);
+  // Eye
+  el('circle', {cx:'62',cy:`${-18-bounce}`,r:'3.5', fill:'#000'}, g);
+  // Nose
+  el('ellipse', {cx:'88',cy:`${-11-bounce}`,rx:'4',ry:'3', fill:'#000', opacity:'0.6'}, g);
+
+  // Legs — four, alternating
+  const legs = [
+    {x:20, swing:legSwing}, {x:4, swing:-legSwing},
+    {x:-20, swing:-legSwing*0.8}, {x:-35, swing:legSwing*0.8}
+  ];
+  legs.forEach(({x, swing}) => {
+    const angle = swing * Math.PI/180;
+    const x2 = x + Math.sin(angle)*32;
+    const y2 = 20 + Math.cos(angle)*32;
+    el('line', {
+      x1:x, y1:'20', x2, y2,
+      stroke:col, 'stroke-width':'10', 'stroke-linecap':'round', opacity:'0.85'
+    }, g);
+    // Paw
+    el('ellipse', {cx:x2,cy:y2,rx:'8',ry:'5', fill:col, opacity:'0.8'}, g);
+  });
+
+  // Bushy tail — large, sweeping
+  el('path', {
+    d:`M-50,${-bounce} C-70,${5-bounce} -90,${15-bounce} -105,${10-bounce}
+       C-102,${-5-bounce} -88,${-18-bounce} -72,${-20-bounce}
+       C-62,${-18-bounce} -50,${-8-bounce} -50,${-bounce}Z`,
+    fill:col, opacity:'0.82'
+  }, g);
+  // White tail tip
+  el('ellipse', {cx:'-105',cy:`${8-bounce}`,rx:'14',ry:'10', fill:'#fff', opacity:'0.4'}, g);
+}
+
+// ─── RABBIT ───────────────────────────────────────────────────────────────────
+function drawRabbit(g, hopPhase) {
+  // hopPhase 0-1, body arcs up at 0.5
+  const arcY = -Math.abs(Math.sin(hopPhase * Math.PI)) * 30;
+  const bodyTilt = Math.sin(hopPhase * Math.PI) * 15;
+
+  const gg = el('g', {transform:`translate(0,${arcY}) rotate(${bodyTilt})`}, g);
+
+  // Body — rounded
+  el('ellipse', {cx:'0',cy:'0',rx:'30',ry:'24', fill:col, opacity:'0.9'}, gg);
+  // Head
+  el('circle', {cx:'30',cy:'-18',r:'20', fill:col}, gg);
+  // Ears — long, upright
+  el('ellipse', {
+    cx:'22',cy:'-52', rx:'8', ry:'28',
+    fill:col, transform:'rotate(-8,22,-52)'
+  }, gg);
+  el('ellipse', {
+    cx:'36',cy:'-55', rx:'7', ry:'26',
+    fill:col, transform:'rotate(6,36,-55)'
+  }, gg);
+  // Inner ear detail
+  el('ellipse', {cx:'22',cy:'-52',rx:'4',ry:'20', fill:'#000', opacity:'0.2',
+    transform:'rotate(-8,22,-52)'}, gg);
+  // Eye
+  el('circle', {cx:'40',cy:'-22',r:'4', fill:'#000'}, gg);
+  // Nose
+  el('ellipse', {cx:'50',cy:'-14',rx:'4',ry:'3', fill:col, opacity:'0.7'}, gg);
+  // Fluffy tail
+  el('circle', {cx:'-30',cy:'5',r:'12', fill:col, opacity:'0.7'}, gg);
+  el('circle', {cx:'-30',cy:'5',r:'8', fill:'#fff', opacity:'0.3'}, gg);
+  // Hind legs (large)
+  el('path', {d:'M-15,20 L-25,50 L-5,50', stroke:col,'stroke-width':'10',
+    fill:'none','stroke-linecap':'round','stroke-linejoin':'round'}, gg);
+  // Front paws
+  el('line', {x1:'20',y1:'20',x2:'15',y2:'42',
+    stroke:col,'stroke-width':'8','stroke-linecap':'round'}, gg);
+}
+
+// ─── NEWT / SALAMANDER ────────────────────────────────────────────────────────
+function drawNewt(g, crawlPhase) {
+  // Sinuous S-curve body
+  const t = crawlPhase * Math.PI * 2;
+  const amp = 18;
+
+  // Draw body as a thick sinuous path
+  let d = 'M100,0 ';
+  const N = 20;
+  for (let i = 1; i <= N; i++) {
+    const fi = i / N;
+    const x = 100 - fi * 200;
+    const y = Math.sin(fi * Math.PI * 2.5 + t) * amp * (1 - fi*0.4);
+    d += `L${x.toFixed(1)},${y.toFixed(1)} `;
+  }
+
+  // Head blob
+  const headY = Math.sin(t) * amp;
+  el('ellipse', {cx:'105',cy:`${headY}`,rx:'18',ry:'14', fill:col, opacity:'0.9'}, g);
+  el('circle', {cx:'115',cy:`${headY-6}`,r:'3', fill:'#000'}, g); // eye
+
+  // Main body stroke (thick)
+  el('path', {d, stroke:col, 'stroke-width':'18', fill:'none',
+    'stroke-linecap':'round', 'stroke-linejoin':'round', opacity:'0.88'}, g);
+
+  // Legs — 4, at intervals along the body
+  const legPositions = [0.15, 0.40, 0.62, 0.85];
+  legPositions.forEach((fi, i) => {
+    const x = 100 - fi * 200;
+    const y = Math.sin(fi * Math.PI * 2.5 + t) * amp * (1 - fi*0.4);
+    const legAngle = (i % 2 === 0 ? -1 : 1);
+    const legSwing = Math.sin(t + i * Math.PI/2) * 15;
+    const lx = x + Math.sin((legAngle * 80 + legSwing) * Math.PI/180) * 28;
+    const ly = y + Math.cos((legAngle * 80 + legSwing) * Math.PI/180) * 28;
+    el('line', {x1:x,y1:y,x2:lx,y2:ly,
+      stroke:col,'stroke-width':'9','stroke-linecap':'round',opacity:'0.82'}, g);
+    // Foot
+    el('ellipse', {cx:lx,cy:ly,rx:'8',ry:'5', fill:col, opacity:'0.75'}, g);
+  });
+
+  // Tail taper — thin tip
+  const tailX = -105; const tailY = Math.sin(1.0 * Math.PI * 2.5 + t) * amp * 0.6;
+  el('line', {x1:'-80',y1:`${tailY*0.9}`,x2:tailX,y2:tailY,
+    stroke:col,'stroke-width':'6','stroke-linecap':'round',opacity:'0.65'}, g);
+}
+
+// ─── V-FORMATION (geese) ──────────────────────────────────────────────────────
+function drawGeeseFlock(t) {
+  const positions = [{x:960,y:250}, {x:840,y:290}, {x:1080,y:290}];
+  positions.forEach(({x,y}, i) => {
+    const g = el('g', {transform:`translate(${x},${y}) scale(0.65)`});
+    el('g', {opacity:'0.85'}, g);
+    const wingPhase = Math.sin(t * 0.0018 * SPEED + i * 0.8);
+    drawGoose(g, wingPhase);
+  });
+}
+
+// ─── Animation loop ───────────────────────────────────────────────────────────
+let startTime = null;
+
+function frame(ts) {
+  if (!startTime) startTime = ts;
+  const elapsed = (ts - startTime) * 0.001 * SPEED;
+
+  // Clear SVG
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+  let g, x, y, scale;
+
+  switch(ANIMAL) {
+
+    case 'jackdaw': {
+      // Arc from left to right at ~25% from top
+      const dur = 9.0;
+      const phase = (elapsed % dur) / dur;
+      x = -150 + phase * 2220;
+      y = 270 + Math.sin(phase * Math.PI) * -80 + Math.sin(phase * Math.PI * 6) * 12;
+      scale = 1.4;
+      const wingPhase = Math.sin(elapsed * 4.8);
+      g = el('g', {transform:`translate(${x},${y}) scale(${scale})`, opacity:ALPHA});
+      drawJackdaw(g, wingPhase);
+      break;
+    }
+
+    case 'goose': {
+      // Wide graceful sweep, higher in frame
+      const dur = 13.0;
+      const phase = (elapsed % dur) / dur;
+      x = -200 + phase * 2320;
+      y = 200 + Math.sin(phase * Math.PI) * -60;
+      scale = 1.8;
+      const wingPhase = Math.sin(elapsed * 3.2);
+      g = el('g', {transform:`translate(${x},${y}) scale(${scale})`, opacity:ALPHA});
+      drawGoose(g, wingPhase);
+      break;
+    }
+
+    case 'geese_v': {
+      // V-formation crossing
+      const dur = 16.0;
+      const phase = (elapsed % dur) / dur;
+      const offX = -300 + phase * 2520;
+      const offY = 200 + Math.sin(phase * Math.PI) * -70;
+      const wingPhase = Math.sin(elapsed * 3.0);
+      [
+        {dx:0, dy:0, scale:1.8},
+        {dx:-160, dy:55, scale:1.6},
+        {dx:160, dy:55, scale:1.6}
+      ].forEach(({dx,dy,scale:s}, i) => {
+        g = el('g', {
+          transform:`translate(${offX+dx},${offY+dy}) scale(${s})`,
+          opacity: ALPHA * (i===0 ? 1.0 : 0.8)
+        });
+        drawGoose(g, Math.sin(elapsed * 3.0 + i * 0.6));
+      });
+      break;
+    }
+
+    case 'moth': {
+      // Spiral approach from right, then drift
+      const dur = 16.0;
+      const phase = (elapsed % dur) / dur;
+      const spiral = phase * Math.PI * 3.0;
+      const rad = Math.max(80, 600 * (1 - Math.pow(phase * 1.4, 0.5)));
+      x = 960 + Math.cos(spiral) * rad;
+      y = 540 + Math.sin(spiral) * rad * 0.55;
+      scale = 1.3;
+      const wingPhase = Math.sin(elapsed * 8.0);
+      g = el('g', {transform:`translate(${x},${y}) scale(${scale})`, opacity:ALPHA});
+      drawMoth(g, wingPhase);
+      break;
+    }
+
+    case 'fox': {
+      // Low trot left to right
+      const dur = 9.0;
+      const phase = (elapsed % dur) / dur;
+      x = -180 + phase * 2280;
+      y = 780 + Math.sin(elapsed * 8) * 4; // subtle bounce
+      scale = 1.5;
+      const walkPhase = (elapsed % 0.8) / 0.8;
+      g = el('g', {transform:`translate(${x},${y}) scale(${scale})`, opacity:ALPHA});
+      drawFox(g, walkPhase);
+      break;
+    }
+
+    case 'rabbit': {
+      // Hop pattern: quick dart, pause, quick dart
+      const hopDur = 1.4;
+      const restDur = 1.8;
+      const cycleDur = hopDur + restDur;
+      const cyclePhase = elapsed % cycleDur;
+      const cycleCount = Math.floor(elapsed / cycleDur);
+      const totalDur = 8.0;
+      const progress = Math.min((elapsed % totalDur) / totalDur, 1.0);
+      x = -120 + progress * 1400 + 260;
+      y = 820;
+      scale = 1.2;
+
+      if (cyclePhase < hopDur) {
+        const hopPhase = cyclePhase / hopDur;
+        g = el('g', {transform:`translate(${x},${y}) scale(${scale})`, opacity:ALPHA});
+        drawRabbit(g, hopPhase);
+      } else {
+        // Paused — sitting alert
+        g = el('g', {transform:`translate(${x},${y}) scale(${scale})`, opacity:ALPHA});
+        drawRabbit(g, 0);
+      }
+      break;
+    }
+
+    case 'newt': {
+      // Slow crawl left to right along bottom
+      const dur = 28.0;
+      const phase = (elapsed % dur) / dur;
+      x = -200 + phase * 2320;
+      y = 880;
+      scale = 1.3;
+      g = el('g', {transform:`translate(${x},${y}) scale(${scale})`, opacity:ALPHA});
+      drawNewt(g, elapsed * 0.8);
+      break;
+    }
+
+    default: {
+      // Fallback — jackdaw
+      const phase = (elapsed % 9.0) / 9.0;
+      x = -150 + phase * 2220; y = 270;
+      g = el('g', {transform:`translate(${x},${y}) scale(1.4)`, opacity:ALPHA});
+      drawJackdaw(g, Math.sin(elapsed * 4.8));
+    }
+  }
+
+  if (LOOP || elapsed < 30) requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
